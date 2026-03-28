@@ -170,10 +170,19 @@ export default function (pi: ExtensionAPI) {
 		}
 	}
 
-	// Also scan .pi/agents/ (pi-vs-cc pattern)
-	const localAgents = scanAgents(join(cwd, ".pi", "agents"));
-	if (localAgents.length) {
-		groups.push({ source: ".pi/agents", commands: [], skills: [], agents: localAgents });
+	// Also scan .pi/agents/ (pi-vs-cc pattern) — project then global
+	const piDirs = [
+		[join(cwd, ".pi", "agents"), ".pi/agents"],
+		[join(cwd, ".pi", "agent", "agents"), ".pi/agent/agents"],
+		[join(home, ".pi", "agents"), "~/.pi/agents"],
+		[join(home, ".pi", "agent", "agents"), "~/.pi/agent/agents"],
+	] as const;
+
+	for (const [dir, label] of piDirs) {
+		const localAgents = scanAgents(dir);
+		if (localAgents.length) {
+			groups.push({ source: label, commands: [], skills: [], agents: localAgents });
+		}
 	}
 
 	// Register commands + skills once — never re-registered on /new

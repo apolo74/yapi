@@ -160,29 +160,29 @@ export default function (pi: ExtensionAPI) {
 		// Load all agent definitions
 		allAgentDefs = scanAgentDirs(cwd);
 
-		// Load teams from .pi/agents/teams.yaml (check cwd then home)
+		// Load teams from .pi/agents/teams.yaml (check cwd then home, merge them)
 		const home = homedir();
 		const teamsPaths = [
-			join(cwd, ".pi", "agents", "teams.yaml"),
-			join(cwd, ".pi", "agent", "agents", "teams.yaml"),
 			join(home, ".pi", "agents", "teams.yaml"),
 			join(home, ".pi", "agent", "agents", "teams.yaml"),
+			join(cwd, ".pi", "agents", "teams.yaml"),
+			join(cwd, ".pi", "agent", "agents", "teams.yaml"),
 		];
 
-		let teamsFound = false;
+		const allTeams: Record<string, string[]> = {};
+
 		for (const teamsPath of teamsPaths) {
 			if (existsSync(teamsPath)) {
 				try {
-					teams = parseTeamsYaml(readFileSync(teamsPath, "utf-8"));
-					teamsFound = true;
-					break;
+					const parsed = parseTeamsYaml(readFileSync(teamsPath, "utf-8"));
+					for (const [name, members] of Object.entries(parsed)) {
+						allTeams[name] = members;
+					}
 				} catch { }
 			}
 		}
 
-		if (!teamsFound) {
-			teams = {};
-		}
+		teams = allTeams;
 
 		// If no teams defined, create a default "all" team
 		if (Object.keys(teams).length === 0) {

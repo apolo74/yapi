@@ -1,8 +1,0 @@
-{
-  "lastChangelogVersion": "0.62.0",
-  "defaultProvider": "google-antigravity",
-  "defaultModel": "gemini-3-flash",
-  "defaultThinkingLevel": "medium",
-  "theme": "dracula",
-  "packages": []
-}

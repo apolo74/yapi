@@ -27,6 +27,7 @@ import { Text, truncateToWidth, visibleWidth } from "@mariozechner/pi-tui";
 import { spawn } from "child_process";
 import { readFileSync, existsSync, readdirSync, mkdirSync, unlinkSync } from "fs";
 import { join, resolve } from "path";
+import { homedir } from "os";
 import { applyExtensionDefaults } from "../shared/utils.ts";
 
 // ── Types ────────────────────────────────────────
@@ -160,10 +161,15 @@ function parseAgentFile(filePath: string): AgentDef | null {
 }
 
 function scanAgentDirs(cwd: string): Map<string, AgentDef> {
+	const home = homedir();
 	const dirs = [
 		join(cwd, "agents"),
 		join(cwd, ".claude", "agents"),
 		join(cwd, ".pi", "agents"),
+		join(cwd, ".pi", "agent", "agents"),
+		join(home, ".pi", "agents"),
+		join(home, ".pi", "agent", "agents"),
+		join(home, ".claude", "agents"),
 	];
 
 	const agents = new Map<string, AgentDef>();
@@ -213,16 +219,28 @@ export default function (pi: ExtensionAPI) {
 			agentSessions.set(key, existsSync(sessionFile) ? sessionFile : null);
 		}
 
-		const chainPath = join(cwd, ".pi", "agents", "agent-chain.yaml");
-		if (existsSync(chainPath)) {
-			try {
-				chains = parseChainYaml(readFileSync(chainPath, "utf-8"));
-			} catch {
-				chains = [];
+		const home = homedir();
+		const chainPaths = [
+			join(home, ".pi", "agents", "agent-chain.yaml"),
+			join(home, ".pi", "agent", "agents", "agent-chain.yaml"),
+			join(cwd, ".pi", "agents", "agent-chain.yaml"),
+			join(cwd, ".pi", "agent", "agents", "agent-chain.yaml"),
+		];
+
+		const allChains = new Map<string, ChainDef>();
+
+		for (const chainPath of chainPaths) {
+			if (existsSync(chainPath)) {
+				try {
+					const parsed = parseChainYaml(readFileSync(chainPath, "utf-8"));
+					for (const chain of parsed) {
+						allChains.set(chain.name, chain);
+					}
+				} catch { }
 			}
-		} else {
-			chains = [];
 		}
+
+		chains = Array.from(allChains.values());
 	}
 
 	function activateChain(chain: ChainDef) {
